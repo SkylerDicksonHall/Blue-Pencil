@@ -30,6 +30,24 @@ private struct ReportView: View {
                 Text(report.summary)
             }
 
+            Section {
+                NavigationLink {
+                    ChatView(evaluation: evaluation)
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Discuss This Evaluation")
+                            Text(evaluation.chatMessages.isEmpty
+                                 ? "Ask questions, push back, or get help revising"
+                                 : "\(evaluation.chatMessages.count) messages")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "bubble.left.and.bubble.right")
+                    }
+                }
+            }
+
             Section("Revision Priorities") {
                 ForEach(Array(report.revisionPriorities.enumerated()), id: \.offset) { i, item in
                     Label {
@@ -43,7 +61,7 @@ private struct ReportView: View {
             Section("Categories") {
                 ForEach(report.categories) { category in
                     NavigationLink {
-                        CategoryDetailView(category: category)
+                        CategoryDetailView(category: category, evaluation: evaluation)
                     } label: {
                         HStack {
                             Text(category.name)
@@ -76,12 +94,19 @@ private struct ReportView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ShareLink(item: report.plainText) { Image(systemName: "square.and.arrow.up") }
+            NavigationLink {
+                ChatView(evaluation: evaluation)
+            } label: {
+                Image(systemName: "bubble.left.and.bubble.right")
+            }
+            .accessibilityLabel("Discuss")
         }
     }
 }
 
 private struct CategoryDetailView: View {
     let category: EvaluationReport.Category
+    let evaluation: Evaluation
 
     var body: some View {
         List {
@@ -110,6 +135,13 @@ private struct CategoryDetailView: View {
                         }
                         .padding(.vertical, 2)
                     }
+                }
+            }
+            Section {
+                NavigationLink {
+                    ChatView(evaluation: evaluation, draft: "About \(category.name): ")
+                } label: {
+                    Label("Ask About \(category.name)", systemImage: "bubble.left")
                 }
             }
         }

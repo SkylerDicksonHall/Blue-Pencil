@@ -7,6 +7,6 @@ struct ManuscriptCriticApp: App {
         WindowGroup {
             LibraryView()
         }
-        .modelContainer(for: [Manuscript.self, Evaluation.self])
+        .modelContainer(for: [Manuscript.self, Evaluation.self, ChatMessage.self])
     }
 }

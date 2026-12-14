@@ -37,6 +37,11 @@ final class Evaluation {
     var inputTokens: Int
     var outputTokens: Int
     var manuscript: Manuscript?
+    /// Title/genre/notes as they were when the chat started. Frozen so the conversation's
+    /// prefix never changes (see ClaudeClient+Chat.swift).
+    var chatHeader: String?
+    @Relationship(deleteRule: .cascade, inverse: \ChatMessage.evaluation)
+    var chatMessages: [ChatMessage] = []
 
     init(focus: String, reportJSON: Data, inputTokens: Int, outputTokens: Int) {
         self.createdAt = .now
@@ -44,6 +49,10 @@ final class Evaluation {
         self.reportJSON = reportJSON
         self.inputTokens = inputTokens
         self.outputTokens = outputTokens
+    }
+
+    var sortedChat: [ChatMessage] {
+        chatMessages.sorted { $0.sequence < $1.sequence }
     }
 
     var report: EvaluationReport? {
