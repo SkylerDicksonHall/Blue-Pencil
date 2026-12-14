@@ -3,7 +3,7 @@ import Security
 
 /// Stores the user's Anthropic API key in the iOS Keychain (never in UserDefaults or source code).
 enum KeychainStore {
-    private static let service = "ManuscriptCritic"
+    private static let service = "BluePencil"
     private static let account = "anthropic-api-key"
 
     static func load() -> String? {

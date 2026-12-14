@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct ManuscriptCriticApp: App {
+struct BluePencilApp: App {
     var body: some Scene {
         WindowGroup {
             LibraryView()

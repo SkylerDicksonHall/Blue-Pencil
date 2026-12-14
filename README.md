@@ -1,4 +1,6 @@
-# Manuscript Critic
+# Blue Pencil
+
+*To blue-pencil: to edit. Editors traditionally marked up manuscripts in blue pencil.*
 
 An iPhone/iPad app (SwiftUI, iOS 17+) that imports a fiction manuscript and gets a structured editorial evaluation from Claude. Users choose Claude Opus 5.5 or Claude Sonnet 5.5.
 
@@ -20,12 +22,12 @@ You need a Mac with Xcode 15 or later.
 **Option A: XcodeGen (recommended)**
 ```bash
 brew install xcodegen
-cd ManuscriptCritic
+cd BluePencil
 xcodegen generate
-open ManuscriptCritic.xcodeproj
+open BluePencil.xcodeproj
 ```
 
-**Option B: by hand.** In Xcode, choose File › New › Project › iOS App (SwiftUI, Storage: None) and name it `ManuscriptCritic`. Delete the generated `ContentView.swift` and app file. Then drag in the `ManuscriptCritic/` folder ("Create groups") and set the deployment target to iOS 17.
+**Option B: by hand.** In Xcode, choose File › New › Project › iOS App (SwiftUI, Storage: None) and name it `BluePencil`. Delete the generated `ContentView.swift` and app file. Then drag in the `BluePencil/` folder ("Create groups") and set the deployment target to iOS 17.
 
 Run it. On first launch, paste an Anthropic API key from console.anthropic.com into Settings.
 
