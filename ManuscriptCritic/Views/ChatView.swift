@@ -14,13 +14,23 @@ struct ChatView: View {
     @State private var task: Task<Void, Never>?
     @State private var confirmingClear = false
     @FocusState private var inputFocused: Bool
+    /// The model for a conversation that hasn't started yet (defaults to the Settings choice).
+    @State private var newChatModel: ClaudeModel
 
     init(evaluation: Evaluation, draft: String = "") {
         self.evaluation = evaluation
         _draft = State(initialValue: draft)
+        let saved = UserDefaults.standard.string(forKey: ClaudeModel.chatDefaultKey)
+        _newChatModel = State(initialValue: ClaudeModel.from(saved))
     }
 
     private var messages: [ChatMessage] { evaluation.sortedChat }
+
+    /// A started conversation keeps its model; conversations from before model choice were Opus.
+    private var chatModel: ClaudeModel {
+        if let id = evaluation.chatModelID { return ClaudeModel.from(id) }
+        return messages.isEmpty ? newChatModel : .opus
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -28,6 +38,10 @@ struct ChatView: View {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     if messages.isEmpty && !isSending {
                         suggestions
+                    } else {
+                        Text(chatModel.name)
+                            .font(.caption).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
                     }
                     ForEach(messages) { message in
                         Bubble(text: message.text, isUser: message.isUser)
@@ -77,6 +91,10 @@ struct ChatView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Ask about the evaluation, push back on it, or ask for help revising.")
                 .font(.subheadline).foregroundStyle(.secondary)
+            Picker("Model", selection: $newChatModel) {
+                ForEach(ClaudeModel.allCases) { Text($0.shortName).tag($0) }
+            }
+            .pickerStyle(.segmented)
             ForEach(suggestedQuestions, id: \.self) { q in
                 Button {
                     draft = q
@@ -153,6 +171,8 @@ struct ChatView: View {
         }
 
         let history = messages
+        let model = chatModel
+        evaluation.chatModelID = model.rawValue   // locked for the rest of this conversation
         let userMessage = ChatMessage(role: "user", text: question,
                                       sequence: (history.last?.sequence ?? -1) + 1)
         userMessage.evaluation = evaluation
@@ -161,6 +181,7 @@ struct ChatView: View {
         inputFocused = false
 
         let input = ClaudeClient.ChatInput(
+            model: model,
             manuscriptText: manuscript.text,
             header: evaluation.chatHeader ?? "",
             reportJSON: String(decoding: evaluation.reportJSON, as: UTF8.self),
@@ -193,6 +214,10 @@ struct ChatView: View {
                 // (removing the *last* turn keeps the history append-only) and restore the draft.
                 context.delete(userMessage)
                 draft = question
+                if history.isEmpty {   // the conversation never started: unlock its model
+                    evaluation.chatModelID = nil
+                    evaluation.chatHeader = nil
+                }
                 if !Self.isCancellation(error) { errorMessage = error.localizedDescription }
             }
         }
@@ -201,6 +226,7 @@ struct ChatView: View {
     private func clearConversation() {
         evaluation.chatMessages.forEach(context.delete)
         evaluation.chatHeader = nil
+        evaluation.chatModelID = nil
     }
 
     private static func isCancellation(_ error: Error) -> Bool {

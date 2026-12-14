@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var apiKey = KeychainStore.load() ?? ""
+    @AppStorage(ClaudeModel.evaluationDefaultKey) private var evaluationModel = ClaudeModel.opus
+    @AppStorage(ClaudeModel.chatDefaultKey) private var chatModel = ClaudeModel.opus
 
     var body: some View {
         NavigationStack {
@@ -24,8 +26,22 @@ struct SettingsView: View {
                         }
                     }
                 }
-                Section("Model") {
-                    LabeledContent("Model", value: ClaudeClient.model)
+                Section {
+                    Picker("Evaluations", selection: $evaluationModel) {
+                        ForEach(ClaudeModel.allCases) { Text($0.name).tag($0) }
+                    }
+                    Picker("Chat", selection: $chatModel) {
+                        ForEach(ClaudeModel.allCases) { Text($0.name).tag($0) }
+                    }
+                } header: {
+                    Text("Default Models")
+                } footer: {
+                    Text("""
+                    Opus: \(ClaudeModel.opus.blurb)
+                    Sonnet: \(ClaudeModel.sonnet.blurb)
+                    Both can read a full novel. You can also pick a model for each evaluation. \
+                    A conversation keeps the model it started with.
+                    """)
                 }
             }
             .navigationTitle("Settings")

@@ -5,7 +5,6 @@ import Foundation
 /// The evaluation and chat features live in extensions:
 /// `ClaudeClient+Evaluation.swift` and `ClaudeClient+Chat.swift`.
 struct ClaudeClient {
-    static let model = "claude-opus-5-5"
     private static let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
     private static let apiVersion = "2026-10-21"
 

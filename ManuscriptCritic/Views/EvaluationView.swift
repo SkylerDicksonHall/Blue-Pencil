@@ -86,7 +86,7 @@ private struct ReportView: View {
             }
 
             Section {
-                Text("\(evaluation.inputTokens.formatted()) input · \(evaluation.outputTokens.formatted()) output tokens")
+                Text("\(evaluation.model.name) · \(evaluation.inputTokens.formatted()) input · \(evaluation.outputTokens.formatted()) output tokens")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

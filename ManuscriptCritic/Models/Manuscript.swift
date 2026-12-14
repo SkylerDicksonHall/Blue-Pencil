@@ -40,16 +40,25 @@ final class Evaluation {
     /// Title/genre/notes as they were when the chat started. Frozen so the conversation's
     /// prefix never changes (see ClaudeClient+Chat.swift).
     var chatHeader: String?
+    /// The model that wrote this evaluation (nil = saved before model choice existed: Opus).
+    var modelID: String?
+    /// The model this evaluation's conversation uses. Set at the first question and kept for
+    /// the whole conversation: switching models mid-chat would discard Claude's earlier
+    /// reasoning and pay to re-cache the manuscript.
+    var chatModelID: String?
     @Relationship(deleteRule: .cascade, inverse: \ChatMessage.evaluation)
     var chatMessages: [ChatMessage] = []
 
-    init(focus: String, reportJSON: Data, inputTokens: Int, outputTokens: Int) {
+    init(focus: String, model: ClaudeModel, reportJSON: Data, inputTokens: Int, outputTokens: Int) {
         self.createdAt = .now
+        self.modelID = model.rawValue
         self.focus = focus
         self.reportJSON = reportJSON
         self.inputTokens = inputTokens
         self.outputTokens = outputTokens
     }
+
+    var model: ClaudeModel { ClaudeModel.from(modelID) }
 
     var sortedChat: [ChatMessage] {
         chatMessages.sorted { $0.sequence < $1.sequence }

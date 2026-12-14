@@ -30,11 +30,12 @@ extension ClaudeClient {
     /// Progress callback: (phase description, characters of report received so far).
     typealias Progress = @MainActor (String, Int) -> Void
 
-    func evaluate(_ manuscript: Input, focus: String, progress: Progress) async throws -> EvaluationResult {
+    func evaluate(_ manuscript: Input, focus: String, model: ClaudeModel,
+                  progress: Progress) async throws -> EvaluationResult {
         await progress("Reading your manuscript…", 0)
 
         let result = try await stream(
-            body: evaluationBody(for: manuscript, focus: focus),
+            body: evaluationBody(for: manuscript, focus: focus, model: model),
             // Server-side fallback: if a safety classifier declines, the API retries on a fallback model.
             betas: ["server-side-fallback-2026-07-01"]
         ) { event in
@@ -60,13 +61,13 @@ extension ClaudeClient {
         }
     }
 
-    private func evaluationBody(for manuscript: Input, focus: String) -> [String: Any] {
+    private func evaluationBody(for manuscript: Input, focus: String, model: ClaudeModel) -> [String: Any] {
         let request = focus.isEmpty
             ? "Evaluate this manuscript."
             : "Evaluate this manuscript. The author especially wants feedback on: \(focus)"
 
         return [
-            "model": Self.model,
+            "model": model.rawValue,
             "max_tokens": 64000,
             "thinking": ["type": "adaptive"],
             "output_config": [

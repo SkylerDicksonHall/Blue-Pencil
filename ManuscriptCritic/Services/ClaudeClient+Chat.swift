@@ -17,6 +17,8 @@ extension ClaudeClient {
     }
 
     struct ChatInput: Sendable {
+        /// Fixed for the life of a conversation (see `Evaluation.chatModelID`).
+        let model: ClaudeModel
         let manuscriptText: String
         /// Frozen at the first question (see `Evaluation.chatHeader`) so later edits to the
         /// manuscript's title or notes don't change the conversation's prefix.
@@ -65,7 +67,7 @@ extension ClaudeClient {
         }
 
         return [
-            "model": Self.model,
+            "model": input.model.rawValue,
             "max_tokens": 32000,
             "thinking": [
                 "type": "adaptive",

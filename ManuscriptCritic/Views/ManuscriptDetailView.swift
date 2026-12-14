@@ -12,6 +12,13 @@ struct ManuscriptDetailView: View {
     @State private var errorMessage: String?
     @State private var task: Task<Void, Never>?
     @State private var newEvaluation: Evaluation?
+    @State private var model: ClaudeModel
+
+    init(manuscript: Manuscript) {
+        _manuscript = Bindable(manuscript)
+        let saved = UserDefaults.standard.string(forKey: ClaudeModel.evaluationDefaultKey)
+        _model = State(initialValue: ClaudeModel.from(saved))
+    }
 
     var body: some View {
         Form {
@@ -41,6 +48,9 @@ struct ManuscriptDetailView: View {
                         Button("Cancel", role: .cancel) { task?.cancel() }
                     }
                 } else {
+                    Picker("Model", selection: $model) {
+                        ForEach(ClaudeModel.allCases) { Text($0.name).tag($0) }
+                    }
                     Button {
                         startEvaluation()
                     } label: {
@@ -50,7 +60,7 @@ struct ManuscriptDetailView: View {
             } header: {
                 Text("New Evaluation")
             } footer: {
-                Text("A full novel can take several minutes. Estimated input: ~\(estimatedTokens.formatted()) tokens.")
+                Text("\(model.blurb) Estimated cost: about \(model.estimatedEvaluationCost(inputTokens: estimatedTokens).formatted(.currency(code: "USD"))) (~\(estimatedTokens.formatted()) tokens in). A full novel can take several minutes.")
             }
 
             if !manuscript.evaluations.isEmpty {
@@ -59,7 +69,7 @@ struct ManuscriptDetailView: View {
                         NavigationLink(value: eval) {
                             HStack {
                                 VStack(alignment: .leading) {
-                                    Text(eval.createdAt.formatted(date: .abbreviated, time: .shortened))
+                                    Text("\(eval.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(eval.model.shortName)")
                                     if !eval.focus.isEmpty {
                                         Text(eval.focus).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                     }
@@ -105,16 +115,17 @@ struct ManuscriptDetailView: View {
         phase = "Sending manuscript…"
         receivedChars = 0
         let focusText = focus.trimmingCharacters(in: .whitespacesAndNewlines)
+        let chosenModel = model
         let input = ClaudeClient.Input(manuscript)
 
         task = Task {
             defer { isEvaluating = false }
             do {
-                let result = try await ClaudeClient(apiKey: key).evaluate(input, focus: focusText) { p, n in
+                let result = try await ClaudeClient(apiKey: key).evaluate(input, focus: focusText, model: chosenModel) { p, n in
                     phase = p
                     receivedChars = n
                 }
-                let eval = Evaluation(focus: focusText, reportJSON: result.reportJSON,
+                let eval = Evaluation(focus: focusText, model: chosenModel, reportJSON: result.reportJSON,
                                       inputTokens: result.inputTokens, outputTokens: result.outputTokens)
                 eval.manuscript = manuscript
                 context.insert(eval)
